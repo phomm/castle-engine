@@ -371,9 +371,16 @@ begin
     LoadPackageGitRefs(PackageInfo);
     GitRefsLoaded := true;
   end;
-  if Length(PackageInfo.GitRefs) <= 1 then
+  if Length(PackageInfo.GitRefs) = 0 then
   begin
-    ExecutePackageCommand(Command, ActionName, '');
+    WritelnWarning('ImportPackage', 'Cannot ' + LowerCase(ActionName) +
+      ' package: no Git references available for package ID ' + Id);
+    Exit;
+  end;
+
+  if Length(PackageInfo.GitRefs) = 1 then
+  begin
+    ExecutePackageCommand(Command, ActionName, PackageInfo.GitRefs[0].Name);
     Exit;
   end;
 
