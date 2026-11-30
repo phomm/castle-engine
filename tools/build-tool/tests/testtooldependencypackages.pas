@@ -548,7 +548,7 @@ var
     PackageIds := TStringList.Create;
     PackageIds.CaseSensitive := true;
     try
-      ReadInstalledPackages(ManifestFileName, PackageIds);
+      ReadInstalledDependencyPackages(ManifestFileName, PackageIds);
       if ExpectedFirst = '' then
         AssertEquals(0, PackageIds.Count)
       else

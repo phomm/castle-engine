@@ -22,12 +22,6 @@ interface
 
 uses Classes, DOM;
 
-{ List installed dependency package IDs from the project manifest.
-  UseLogOutput writes diagnostic messages through WritelnLog instead of stdout,
-  which is useful when called directly from a GUI application. }
-procedure ReadInstalledPackages(const ManifestFileName: String;
-  const PackageIds: TStrings; const UseLogOutput: Boolean = false);
-
 { List installed dependency package IDs from the project manifest to stdout. }
 procedure GetInstalledPackages(const ManifestFileName: String);
 
@@ -416,12 +410,6 @@ begin
   DependencyPackagesWrite('Package features: ' + String.Join(', ', PackageInfo.Features));
 end;
 
-procedure ReadInstalledPackages(const ManifestFileName: String;
-  const PackageIds: TStrings; const UseLogOutput: Boolean);
-begin
-  ReadInstalledDependencyPackages(ManifestFileName, PackageIds, UseLogOutput);
-end;
-
 procedure GetInstalledPackages(const ManifestFileName: String);
 var
   PackageIds: TStringList;
@@ -429,9 +417,8 @@ begin
   PackageIds := TStringList.Create;
   PackageIds.CaseSensitive := true;
   try
-    DependencyPackagesWrite(Format('Listing installed packages in "%s"',
-      [ManifestFileName]));
-    ReadInstalledPackages(ManifestFileName, PackageIds);
+    DependencyPackagesWrite(Format('Listing installed packages in "%s"', [ManifestFileName]));
+    ReadInstalledDependencyPackages(ManifestFileName, PackageIds);
     DependencyPackagesWrite('Packages: ' + PackageIds.CommaText, false, false);
   finally FreeAndNil(PackageIds) end;
 end;

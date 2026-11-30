@@ -162,11 +162,15 @@ begin
             'get-installed-packages' +NL+
             '    List installed package IDs from <dependency_packages> in the manifest.' +NL+
             NL+
-            'install-package PACKAGE-ID' +NL+
+            'install-package PACKAGE-ID [GIT-REF]' +NL+
             '    Add a package ID to <dependency_packages> in the manifest.' +NL+
+            '    Optionally specify a Git ref (branch, tag, or commit) to download' +NL+
+            '    and save as the package''s ref attribute.' +NL+
             NL+
-            'update-package PACKAGE-ID' +NL+
-            '    Validate installed ID; package metadata cannot be updated yet.' +NL+
+            'update-package PACKAGE-ID [GIT-REF]' +NL+
+            '    Optionally specify a Git ref (branch, tag, or commit) to download' +NL+
+            '    and save as the package''s ref attribute.' +NL+
+            '    Package metadata cannot be updated yet.' +NL+
             NL+
             'remove-package PACKAGE-ID' +NL+
             '    Remove a package ID from <dependency_packages> in the manifest.' +NL+

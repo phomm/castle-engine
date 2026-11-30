@@ -45,8 +45,7 @@ type
   protected
     procedure Paint; override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
-    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
-      X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -61,8 +60,7 @@ type
   private
     procedure ExecutePackageCommand(const Command, ActionName, GitRef: String);
     procedure GitRefMenuItemClick(Sender: TObject);
-    procedure ExecuteOrShowGitRefs(const Command, ActionName: String;
-      Sender: TObject);
+    procedure ExecuteOrShowGitRefs(const Command, ActionName: String; Sender: TObject);
   public
     Image: TImage;
     LabelName: TLabel;
@@ -107,6 +105,8 @@ type
     procedure FormShow(Sender: TObject);
   private
     ComponentList: TPackageInfoArray;
+    InstalledPackageIds: TStringList;
+    InstalledPackageRefs: TStringList;
     ImageDownloads: specialize TList<TPackageImageDownload>;
     ImageDownloadUpdateTimer: TTimer;
     procedure DownloadAndParseLibrary;
@@ -115,19 +115,16 @@ type
     procedure ImageDownloadUpdateTimerTimer(Sender: TObject);
     procedure StartImageDownload(const ImageControl: TImage; const Url: String);
     procedure ShowImageUnavailable(const ImageControl: TImage);
-    procedure ImageDownloadFinished(const Sender: TCastleDownload;
-      var FreeSender: Boolean);
+    procedure ImageDownloadFinished(const Sender: TCastleDownload; var FreeSender: Boolean);
   public
     OnRequestInstalledPackages: TNotifyEvent;
     OnPackageCommand: TPackageCommandEvent;
+    procedure SetInstalledPackages(const PackageIds, PackageRefs: TStrings);
     procedure UpdateInstalledPackageStatuses;
-  procedure SetInstalledPackageRefs(const PackageRefs: TStrings);
   end;
 
 var
   ImportPackageForm: TImportPackageForm;
-  InstalledPackageIds: TStringList;
-  InstalledPackageRefs: TStringList;
 
 implementation
 
@@ -311,8 +308,7 @@ begin
   end;
 end;
 
-procedure TPackageDescription.MouseUp(Button: TMouseButton; Shift: TShiftState;
-  X, Y: Integer);
+procedure TPackageDescription.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   I: Integer;
 begin
@@ -329,22 +325,21 @@ end;
 
 procedure TPackageDescription.MouseMove(Shift: TShiftState; X, Y: Integer);
 var
-    I: Integer;
+  I: Integer;
 begin
-    inherited;
-    Cursor := crDefault;
-    for I := 0 to FLinkAreas.Count - 1 do
-      if PtInRect(FLinkAreas[I].Bounds, Point(X, Y)) then
-      begin
-        Cursor := crHandPoint;
-        Exit;
-      end;
+  inherited;
+  Cursor := crDefault;
+  for I := 0 to FLinkAreas.Count - 1 do
+    if PtInRect(FLinkAreas[I].Bounds, Point(X, Y)) then
+    begin
+      Cursor := crHandPoint;
+      Exit;
+    end;
 end;
 
 { TPackagePanel ----------------------------------------------------------- }
 
-procedure TPackagePanel.ExecutePackageCommand(const Command, ActionName,
-  GitRef: String);
+procedure TPackagePanel.ExecutePackageCommand(const Command, ActionName, GitRef: String);
 begin
   WritelnLog('ImportPackage', ActionName + ' button clicked for package ID ' + Id +
     ': ' + LabelName.Caption);
@@ -365,8 +360,7 @@ begin
   ExecutePackageCommand(Item.Hint, Panel.Id, Item.Caption);
 end;
 
-procedure TPackagePanel.ExecuteOrShowGitRefs(const Command, ActionName: String;
-  Sender: TObject);
+procedure TPackagePanel.ExecuteOrShowGitRefs(const Command, ActionName: String; Sender: TObject);
 var
   Item: TMenuItem;
   I: Integer;
@@ -437,8 +431,7 @@ begin
   DownloadAndParseLibrary;
 end;
 
-procedure TImportPackageForm.FormClose(Sender: TObject;
-  var CloseAction: TCloseAction);
+procedure TImportPackageForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
 begin
   { Do not free at Close anymore, keep data. }
   ImageDownloadUpdateTimer.Enabled := false;
@@ -447,6 +440,9 @@ end;
 
 procedure TImportPackageForm.FormCreate(Sender: TObject);
 begin
+  InstalledPackageIds := TStringList.Create;
+  InstalledPackageIds.CaseSensitive := true;
+  InstalledPackageRefs := TStringList.Create;
   ImageDownloads := specialize TList<TPackageImageDownload>.Create;
   ImageDownloadUpdateTimer := TTimer.Create(Self);
   ImageDownloadUpdateTimer.Interval := 30;
@@ -461,6 +457,8 @@ begin
   ImageDownloadUpdateTimer.Enabled := false;
   CancelImageDownloads;
   FreeAndNil(ImageDownloads);
+  FreeAndNil(InstalledPackageRefs);
+  FreeAndNil(InstalledPackageIds);
   ComponentList := nil;
 end;
 
@@ -491,15 +489,18 @@ begin
   end;
 end;
 
-procedure TImportPackageForm.SetInstalledPackageRefs(const PackageRefs: TStrings);
+procedure TImportPackageForm.SetInstalledPackages(const PackageIds, PackageRefs: TStrings);
 var
   I: Integer;
   ComponentPanel: TPackagePanel;
 begin
+  InstalledPackageIds.Assign(PackageIds);
+  InstalledPackageRefs.Assign(PackageRefs);
+  UpdateInstalledPackageStatuses;
   for I := 0 to ScrollBoxPackages.ControlCount - 1 do
   begin
     ComponentPanel := TPackagePanel(ScrollBoxPackages.Controls[I]);
-    ComponentPanel.InstalledGitRef := PackageRefs.Values[ComponentPanel.Id];
+    ComponentPanel.InstalledGitRef := InstalledPackageRefs.Values[ComponentPanel.Id];
   end;
 end;
 
@@ -685,15 +686,6 @@ var
   ImageUrl: String;
   LinksHtml: String;
   IsInstalled: Boolean;
-
-  function EscapeHtml(const Value: String): String;
-  begin
-    Result := StringReplace(Value, '&', '&amp;', [rfReplaceAll]);
-    Result := StringReplace(Result, '<', '&lt;', [rfReplaceAll]);
-    Result := StringReplace(Result, '>', '&gt;', [rfReplaceAll]);
-    Result := StringReplace(Result, '"', '&quot;', [rfReplaceAll]);
-    Result := StringReplace(Result, '''', '&#39;', [rfReplaceAll]);
-  end;
 begin
   CancelImageDownloads;
   { Clear existing panels }
@@ -719,6 +711,7 @@ begin
     ComponentPanel.Id := ComponentList[I].Id;
     ComponentPanel.PackageInfo := ComponentList[I];
     ComponentPanel.OnPackageCommand := OnPackageCommand;
+    ComponentPanel.InstalledGitRef := InstalledPackageRefs.Values[ComponentPanel.Id];
 
     IsInstalled := InstalledPackageIds.IndexOf(ComponentPanel.Id) <> -1;
 
@@ -795,8 +788,8 @@ begin
         if J > 0 then
           LinksHtml := LinksHtml + '<br>';
         LinksHtml := LinksHtml + '<a href="' +
-          EscapeHtml(ComponentList[I].Links[J].Url) + '">' +
-          EscapeHtml(ComponentList[I].Links[J].Name) + '</a>';
+          ComponentList[I].Links[J].Url + '">' +
+          ComponentList[I].Links[J].Name + '</a>';
       end;
 
       ComponentPanel.LabelLinks := TPackageDescription.Create(ComponentPanel);
@@ -853,13 +846,5 @@ begin
   
   WritelnLog('ImportPackage', 'Displayed ' + IntToStr(Length(ComponentList)) + ' components');
 end;
-
-initialization
-  InstalledPackageIds := TStringList.Create;
-  InstalledPackageRefs := TStringList.Create;
-
-finalization
-  FreeAndNil(InstalledPackageIds);
-  FreeAndNil(InstalledPackageRefs);
 
 end.

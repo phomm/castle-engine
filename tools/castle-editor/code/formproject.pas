@@ -3609,6 +3609,9 @@ begin
 end;
 
 procedure TProjectForm.BuildToolCallFinished(Sender: TObject);
+var
+  InstalledPackageIds: TStringList;
+  InstalledPackageRefs: TStringList;
 begin
   // bring back volume, in case MuteOnRun
   RunningApplication := false;
@@ -3616,11 +3619,18 @@ begin
   RefreshFiles(rfFilesInCurrentDir); // show new files created by "package"
   if ImportPackageForm <> nil then
   begin
+    InstalledPackageIds := TStringList.Create;
+    InstalledPackageRefs := TStringList.Create;
     try
-      ReadInstalledDependencyPackages(CombinePaths(ProjectPath, ManifestName),
-        InstalledPackageIds, true, InstalledPackageRefs);
-      ImportPackageForm.UpdateInstalledPackageStatuses;
-      ImportPackageForm.SetInstalledPackageRefs(InstalledPackageRefs);
+      try
+        InstalledPackageIds.CaseSensitive := true;
+        ReadInstalledDependencyPackages(CombinePaths(ProjectPath, ManifestName),
+          InstalledPackageIds, true, InstalledPackageRefs);
+        ImportPackageForm.SetInstalledPackages(InstalledPackageIds, InstalledPackageRefs);
+      finally
+        FreeAndNil(InstalledPackageRefs);
+        FreeAndNil(InstalledPackageIds);
+      end;
     except
       on E: Exception do
         ErrorBox('Cannot read installed package IDs from the project manifest: ' +
