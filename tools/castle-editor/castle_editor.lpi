@@ -238,15 +238,20 @@
         <UnitName Value="DesignSteam"/>
       </Unit30>
       <Unit31>
+        <Filename Value="code/editortheme.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="EditorTheme"/>
+      </Unit31>
+      <Unit32>
         <Filename Value="../common-code/toolpackagelibrary.pas"/>
         <IsPartOfProject Value="True"/>
         <UnitName Value="ToolPackageLibrary"/>
-      </Unit31>
-      <Unit32>
+      </Unit32>
+      <Unit33>
         <Filename Value="../common-code/tooldependencypackagesmanifest.pas"/>
         <IsPartOfProject Value="True"/>
         <UnitName Value="ToolDependencyPackagesManifest"/>
-      </Unit32>
+      </Unit33>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
@@ -257,7 +262,7 @@
     <SearchPaths>
       <IncludeFiles Value="../../src/common_includes;$(ProjOutDir)"/>
       <Libraries Value="../../src/vampyre_imaginglib/src/Extensions/J2KObjects"/>
-      <OtherUnitFiles Value="../common-code;code"/>
+      <OtherUnitFiles Value="../common-code;code;components/metadarkstyle/src"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Parsing>
